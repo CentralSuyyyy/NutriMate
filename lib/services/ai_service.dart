@@ -9,6 +9,13 @@ class AIService {
   static const String _geminiPrefKey = 'nutrimate_gemini_api_key';
   static String? _cachedKey;
 
+  // Danh sách các model Gemini Flash ưu tiên
+  static const List<String> _models = [
+    'gemini-flash-latest',
+    'gemini-flash-lite-latest',
+    'gemini-3.8-flash',
+  ];
+
   /// Lấy Gemini API key từ SharedPreferences hoặc file .env
   static Future<String> getApiKey() async {
     if (_cachedKey != null && _cachedKey!.isNotEmpty) {
@@ -39,11 +46,10 @@ class AIService {
         key == 'YOUR_OPENAI_API_KEY_HERE';
   }
 
-  /// 🍽 Nhận diện món ăn từ ảnh (Google Gemini 1.5 Flash Vision)
+  /// 🍽 Nhận diện món ăn từ ảnh (Google Gemini Vision)
   static Future<FoodItem> recognizeFoodFromImage(String base64Image) async {
     final apiKey = await getApiKey();
 
-    // Chế độ demo nếu chưa cấu hình API key
     if (_isPlaceholder(apiKey)) {
       return FoodItem(
         id: 'ai-${DateTime.now().millisecondsSinceEpoch}',
@@ -57,87 +63,97 @@ class AIService {
       );
     }
 
-    try {
-      final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey',
-      );
+    Exception? lastError;
 
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'system_instruction': {
-            'parts': [
-              {
-                'text':
-                    'Bạn là chuyên gia dinh dưỡng giàu kinh nghiệm. Hãy phân tích hình ảnh món ăn và trả về định dạng JSON duy nhất như sau: '
-                    '{"name":"tên món tiếng Việt","calories":số_calo,"protein":số_gam_protein,"carbs":số_gam_carbs,"fat":số_gam_fat,"servingSize":"khẩu phần ước tính (ví dụ: 1 tô, 1 đĩa 150g)","emoji":"emoji món ăn phù hợp"}. '
-                    'Chỉ trả về chuỗi JSON thuần túy, tuyệt đối không thêm markdown hay giải thích gì thêm.',
-              }
-            ]
+    // Thử lần lượt các model Flash để đảm bảo luôn phản hồi mượt mà
+    for (final model in _models) {
+      try {
+        final url = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
+        );
+
+        final response = await http.post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-goog-api-key': apiKey,
           },
-          'contents': [
-            {
-              'role': 'user',
+          body: jsonEncode({
+            'system_instruction': {
               'parts': [
-                {'text': 'Phân tích món ăn trong ảnh và ước tính dinh dưỡng.'},
                 {
-                  'inline_data': {
-                    'mime_type': 'image/jpeg',
-                    'data': base64Image,
-                  }
+                  'text':
+                      'Bạn là chuyên gia dinh dưỡng giàu kinh nghiệm. Hãy phân tích hình ảnh món ăn và trả về định dạng JSON duy nhất như sau: '
+                      '{"name":"tên món tiếng Việt","calories":số_calo,"protein":số_gam_protein,"carbs":số_gam_carbs,"fat":số_gam_fat,"servingSize":"khẩu phần ước tính (ví dụ: 1 tô, 1 đĩa 150g)","emoji":"emoji món ăn phù hợp"}. '
+                      'Chỉ trả về chuỗi JSON thuần túy, tuyệt đối không thêm markdown hay giải thích gì thêm.',
                 }
               ]
+            },
+            'contents': [
+              {
+                'role': 'user',
+                'parts': [
+                  {'text': 'Phân tích món ăn trong ảnh và ước tính dinh dưỡng.'},
+                  {
+                    'inline_data': {
+                      'mime_type': 'image/jpeg',
+                      'data': base64Image,
+                    }
+                  }
+                ]
+              }
+            ],
+            'generationConfig': {
+              'response_mime_type': 'application/json',
+              'temperature': 0.2,
             }
-          ],
-          'generationConfig': {
-            'response_mime_type': 'application/json',
-            'temperature': 0.2,
-          }
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final rawContent = data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? '{}';
-        
-        // Làm sạch dữ liệu nếu có markdown wrapper
-        String cleanedJson = rawContent.trim();
-        if (cleanedJson.startsWith('```json')) {
-          cleanedJson = cleanedJson.substring(7);
-        }
-        if (cleanedJson.startsWith('```')) {
-          cleanedJson = cleanedJson.substring(3);
-        }
-        if (cleanedJson.endsWith('```')) {
-          cleanedJson = cleanedJson.substring(0, cleanedJson.length - 3);
-        }
-        cleanedJson = cleanedJson.trim();
-
-        final parsed = jsonDecode(cleanedJson);
-        return FoodItem(
-          id: 'ai-${DateTime.now().millisecondsSinceEpoch}',
-          name: parsed['name'] ?? 'Món ăn nhận diện',
-          calories: (parsed['calories'] ?? 0).toDouble(),
-          protein: (parsed['protein'] ?? 0).toDouble(),
-          carbs: (parsed['carbs'] ?? 0).toDouble(),
-          fat: (parsed['fat'] ?? 0).toDouble(),
-          servingSize: parsed['servingSize'] ?? '1 phần',
-          emoji: parsed['emoji'] ?? '🍽️',
+          }),
         );
-      } else {
-        final err = jsonDecode(response.body);
-        final errMsg = err['error']?['message'] ?? 'Status ${response.statusCode}';
-        throw Exception('Gemini API Error: $errMsg');
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          final rawContent = data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? '{}';
+
+          String cleanedJson = rawContent.trim();
+          if (cleanedJson.startsWith('```json')) {
+            cleanedJson = cleanedJson.substring(7);
+          }
+          if (cleanedJson.startsWith('```')) {
+            cleanedJson = cleanedJson.substring(3);
+          }
+          if (cleanedJson.endsWith('```')) {
+            cleanedJson = cleanedJson.substring(0, cleanedJson.length - 3);
+          }
+          cleanedJson = cleanedJson.trim();
+
+          final parsed = jsonDecode(cleanedJson);
+          return FoodItem(
+            id: 'ai-${DateTime.now().millisecondsSinceEpoch}',
+            name: parsed['name'] ?? 'Món ăn nhận diện',
+            calories: (parsed['calories'] ?? 0).toDouble(),
+            protein: (parsed['protein'] ?? 0).toDouble(),
+            carbs: (parsed['carbs'] ?? 0).toDouble(),
+            fat: (parsed['fat'] ?? 0).toDouble(),
+            servingSize: parsed['servingSize'] ?? '1 phần',
+            emoji: parsed['emoji'] ?? '🍽️',
+          );
+        } else if (response.statusCode == 503) {
+          // Model quá tải tạm thời, thử model tiếp theo trong danh sách
+          continue;
+        } else {
+          final err = jsonDecode(response.body);
+          final errMsg = err['error']?['message'] ?? 'Status ${response.statusCode}';
+          lastError = Exception('Gemini API Error: $errMsg');
+        }
+      } catch (e) {
+        lastError = Exception(e.toString());
       }
-    } catch (e) {
-      // ignore: avoid_print
-      print('AI Vision Error: $e');
-      rethrow;
     }
+
+    throw lastError ?? Exception('Không thể phân tích ảnh món ăn lúc này.');
   }
 
-  /// 💬 Chat với AI dinh dưỡng (NutriBot qua Gemini 1.5 Flash)
+  /// 💬 Chat với AI dinh dưỡng (NutriBot qua Gemini Flash)
   static Future<String> chat(String message, UserProfile? profile) async {
     final apiKey = await getApiKey();
 
@@ -150,61 +166,71 @@ Bạn hỏi: "$message"
 • Ăn đủ protein (1.6-2g/kg cân nặng)
 • Uống 2-3 lít nước/ngày
 • Ngủ đủ 7-8 tiếng
-• Bổ sung nhiều rau xanh và chất xơ
-
-Để kích hoạt AI thật miễn phí, hãy thêm Gemini API key vào file .env (GEMINI_API_KEY=AIza...)''';
+• Bổ sung nhiều rau xanh và chất xơ''';
     }
 
-    try {
-      final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey',
-      );
+    final profileInfo = profile != null
+        ? 'Tên: ${profile.name}, Tuổi: ${profile.age}, Giới tính: ${profile.gender}, Cân nặng: ${profile.weightKg}kg, Chiều cao: ${profile.heightCm}cm, Hoạt động: ${profile.activityLevel}, Mục tiêu: ${profile.goal}'
+        : 'Chưa có thông tin cụ thể';
 
-      final profileInfo = profile != null
-          ? 'Tên: ${profile.name}, Tuổi: ${profile.age}, Giới tính: ${profile.gender}, Cân nặng: ${profile.weightKg}kg, Chiều cao: ${profile.heightCm}cm, Hoạt động: ${profile.activityLevel}, Mục tiêu: ${profile.goal}'
-          : 'Chưa có thông tin cụ thể';
+    String? lastErrorMsg;
 
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'system_instruction': {
-            'parts': [
-              {
-                'text':
-                    'Bạn là NutriBot - chuyên gia và trợ lý dinh dưỡng cá nhân thông minh bằng tiếng Việt. '
-                    'Hồ sơ người dùng: $profileInfo. '
-                    'Hãy trả lời người dùng một cách chu đáo, ngắn gọn, dễ hiểu, tích cực và có căn cứ khoa học dinh dưỡng.'
-              }
-            ]
+    // Thử lần lượt các model Flash
+    for (final model in _models) {
+      try {
+        final url = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
+        );
+
+        final response = await http.post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-goog-api-key': apiKey,
           },
-          'contents': [
-            {
-              'role': 'user',
+          body: jsonEncode({
+            'system_instruction': {
               'parts': [
-                {'text': message}
+                {
+                  'text':
+                      'Bạn là NutriBot - chuyên gia và trợ lý dinh dưỡng cá nhân thông minh bằng tiếng Việt. '
+                      'Hồ sơ người dùng: $profileInfo. '
+                      'Hãy trả lời người dùng một cách chu đáo, ngắn gọn, dễ hiểu, tích cực và có căn cứ khoa học dinh dưỡng.'
+                }
               ]
+            },
+            'contents': [
+              {
+                'role': 'user',
+                'parts': [
+                  {'text': message}
+                ]
+              }
+            ],
+            'generationConfig': {
+              'temperature': 0.7,
+              'maxOutputTokens': 1000,
             }
-          ],
-          'generationConfig': {
-            'temperature': 0.7,
-            'maxOutputTokens': 1000,
-          }
-        }),
-      );
+          }),
+        );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final reply = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
-        return reply ?? 'NutriBot không phản hồi được nội dung này.';
-      } else {
-        final err = jsonDecode(response.body);
-        final errMsg = err['error']?['message'] ?? 'Lỗi kết nối (${response.statusCode})';
-        return '❌ Lỗi kết nối Gemini: $errMsg';
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          final reply = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
+          return reply ?? 'NutriBot không phản hồi được nội dung này.';
+        } else if (response.statusCode == 503) {
+          // Model quá tải tạm thời, tự động chuyển model dự phòng
+          continue;
+        } else {
+          final err = jsonDecode(response.body);
+          lastErrorMsg = err['error']?['message'] ?? 'Lỗi kết nối (${response.statusCode})';
+        }
+      } catch (e) {
+        lastErrorMsg = e.toString();
       }
-    } catch (e) {
-      return '❌ Lỗi: $e';
     }
+
+    return '❌ Lỗi kết nối Gemini: ${lastErrorMsg ?? "Không thể kết nối đến máy chủ AI."}';
   }
 
   /// 📅 Gợi ý thực đơn cá nhân hóa
