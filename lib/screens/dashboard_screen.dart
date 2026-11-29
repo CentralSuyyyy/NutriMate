@@ -4,7 +4,6 @@ import '../providers/user_provider.dart';
 import '../providers/food_provider.dart';
 import '../widgets/calorie_circle.dart';
 import '../widgets/macro_bar.dart';
-import '../services/firebase_test_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -134,30 +133,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             SizedBox(height: 20),
 
             // Quick Actions
-                        _ActionBtn(
-              icon: '🔥', 
-              label: 'Test FB', 
-              color: const Color(0xFFFF5722), 
-              onTap: () async {
-                final result = await FirebaseTestService.testConnection();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(result),
-                      backgroundColor: result.startsWith('SUCCESS') ? Colors.green : Colors.red,
-                      duration: const Duration(seconds: 5),
-                    ),
-                  );
-                }
-              },
-            ),
             Row(
               children: [
                 _ActionBtn(icon: '🍽️', label: 'Ghi bữa ăn', color: Color(0xFF4CAF50), onTap: () => Navigator.pushNamed(context, '/foodLog')),
                 _ActionBtn(icon: '📷', label: 'Quét món', color: Color(0xFF2196F3), onTap: () => Navigator.pushNamed(context, '/scanFood')),
                 _ActionBtn(icon: '🤖', label: 'Hỏi AI', color: Color(0xFF9C27B0), onTap: () => Navigator.pushNamed(context, '/chatAI')),
                 _ActionBtn(icon: '📅', label: 'Thực đơn', color: Color(0xFFFF9800), onTap: () => Navigator.pushNamed(context, '/mealPlan')),
-                _ActionBtn(icon: '📅', label: 'Lịch trình', color: const Color(0xFFFF9800), onTap: () => Navigator.pushNamed(context, '/createPlan')),
               ],
             ),
             SizedBox(height: 20),
