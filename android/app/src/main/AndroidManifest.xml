@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Cần để gọi Gemini API trong bản release (debug/profile đã tự có) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="nutrimate"
         android:name="${applicationName}"

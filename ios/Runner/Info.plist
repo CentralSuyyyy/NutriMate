@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>NutriMate cần camera để chụp ảnh món ăn và nhận diện dinh dưỡng.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>NutriMate cần truy cập thư viện ảnh để chọn ảnh món ăn cần nhận diện.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
