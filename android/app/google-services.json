@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "810391145281",
+    "project_id": "nutrimate-78c0e",
+    "storage_bucket": "nutrimate-78c0e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:810391145281:android:c3e52b64b0c02d8ae66fc0",
+        "android_client_info": {
+          "package_name": "com.example.nutrimate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-LbdvAHLaYN8uBjz7E_esP8iaA2OTpLM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

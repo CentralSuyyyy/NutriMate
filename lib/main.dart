@@ -12,9 +12,16 @@ import 'screens/chat_ai_screen.dart';
 import 'screens/meal_plan_screen.dart';
 import 'screens/weight_tracker_screen.dart';
 import 'screens/tinhnang_Thien.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   
   // Load .env file (không bắt buộc, app vẫn chạy demo nếu không có)
   try {

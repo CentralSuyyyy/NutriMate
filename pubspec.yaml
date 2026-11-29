@@ -47,7 +47,7 @@ dependencies:
   http: ^1.2.0
   
   # Image & Camera
-  image_picker: ^1.0.7
+  image_picker: ^1.2.4
   camera: ^0.10.5+9
   
   # Charts
@@ -58,6 +58,8 @@ dependencies:
   
   # Dotenv cho API key
   flutter_dotenv: ^5.1.0
+  firebase_core: ^5.2.0
+  firebase_ai: ^5.2.0
 
 dev_dependencies:
   flutter_test:
