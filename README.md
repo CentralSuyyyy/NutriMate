@@ -1,17 +1,29 @@
-# nutrimate
+# NutriMate
 
-A new Flutter project.
+Ứng dụng Flutter theo dõi dinh dưỡng: nhật ký ăn uống, quét món ăn bằng ảnh, chat với NutriBot (AI), thực đơn AI và lịch trình tăng/giảm cân.
 
-## Getting Started
+## Cài đặt API key cho AI (Google Gemini)
 
-This project is a starting point for a Flutter application.
+Chat AI, thực đơn AI và nhận diện món ăn qua ảnh đều dùng Gemini. Mỗi thành viên dùng key riêng:
 
-A few resources to get you started if this is your first Flutter project:
+1. Lấy key tại https://aistudio.google.com/apikey
+2. Tạo file `.env` ở thư mục gốc dự án (file này đã bị gitignore):
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+   ```
+   cp .env.example .env
+   ```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+   rồi sửa dòng `GEMINI_API_KEY=` thành key của bạn.
+3. Chạy `flutter pub get` và `flutter run`.
+
+Cách khác không cần `.env`: `flutter run --dart-define=GEMINI_API_KEY=your_key`.
+
+Nếu chưa có key, app chạy ở chế độ demo (trả lời mẫu).
+
+> ⚠️ **Không bao giờ commit `.env` hoặc key thật.** Mọi thứ trong assets đều bị đóng gói vào file APK, vì vậy bản phát hành chính thức nên gọi AI qua backend thay vì để key trong app.
+
+## Cấu trúc chính
+
+- `lib/services/ai_service.dart`: gọi Gemini (chat, thực đơn, nhận diện ảnh)
+- `lib/services/nutrition_service.dart`: tính BMR/TDEE và mục tiêu dinh dưỡng
+- `lib/screens/`: các màn hình của app

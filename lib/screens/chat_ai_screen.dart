@@ -19,6 +19,9 @@ class _ChatAIScreenState extends State<ChatAIScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
 
+    // Lịch sử các tin nhắn trước đó để NutriBot nhớ ngữ cảnh hội thoại.
+    final history = List<Map<String, String>>.from(_messages);
+
     setState(() {
       _messages.add({'role': 'user', 'content': text});
       _isLoading = true;
@@ -26,7 +29,8 @@ class _ChatAIScreenState extends State<ChatAIScreen> {
     _messageController.clear();
 
     final profile = context.read<UserProvider>().profile;
-    final reply = await AIService.chat(text, profile);
+    final reply = await AIService.chat(text, profile, history: history);
+    if (!mounted) return;
 
     setState(() {
       _messages.add({'role': 'ai', 'content': reply});

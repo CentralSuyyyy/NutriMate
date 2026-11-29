@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets (KHÔNG commit API key)
+.env
+.env.*
+!.env.example
