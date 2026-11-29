@@ -11,9 +11,15 @@ import 'screens/scan_food_screen.dart';
 import 'screens/chat_ai_screen.dart';
 import 'screens/meal_plan_screen.dart';
 import 'screens/weight_tracker_screen.dart';
+import 'providers/plan_provider.dart';
+import 'screens/create_plan_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+   // 🔥 Khởi tạo Firebase
+  await Firebase.initializeApp();
   
   // Load .env file (không bắt buộc, app vẫn chạy demo nếu không có)
   try {
@@ -34,6 +40,7 @@ class NutriMateApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => UserProvider()..loadProfile()),
         ChangeNotifierProvider(create: (_) => FoodProvider()),
+         ChangeNotifierProvider(create: (_) => PlanProvider()),
       ],
       child: MaterialApp(
         title: 'NutriMate',
@@ -52,6 +59,7 @@ class NutriMateApp extends StatelessWidget {
           '/chatAI': (context) => ChatAIScreen(),
           '/mealPlan': (context) => MealPlanScreen(),
           '/weightTracker': (context) => WeightTrackerScreen(),
+          '/createPlan': (context) => CreatePlanScreen(),
         },
       ),
     );

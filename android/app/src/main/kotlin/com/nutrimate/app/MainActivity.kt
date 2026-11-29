@@ -1,4 +1,4 @@
-package com.example.nutrimate
+package com.nutrimate.app
 
 import io.flutter.embedding.android.FlutterActivity
 
